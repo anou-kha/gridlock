@@ -1,0 +1,62 @@
+cabal-version: 3.0
+name:          gridlock
+version:       0.1.0.0
+synopsis:      Parse and replay two-player Gridlock games in the terminal
+description:   Read a move transcript, validate its result and navigate the board history.
+category:      Game
+license:       LicenseRef-Gridlock
+license-file:  LICENSE
+build-type:    Simple
+tested-with:   GHC ==9.4.8
+
+extra-source-files:
+    README.md
+    examples/duel.gridlock
+    stack.yaml
+    stack.yaml.lock
+    cabal.project
+    hie.yaml
+    .gitignore
+    .github/workflows/ci.yml
+
+common defaults
+    default-language: GHC2021
+    ghc-options:      -Wall -Wcompat
+    build-depends:    base ==4.17.2.1
+
+library
+    import:          defaults
+    hs-source-dirs:  src
+    exposed-modules:
+        Gridlock.ColourSquares
+        Gridlock.DrawGrid
+        Gridlock.Parser
+        Gridlock.Types
+    build-depends:
+        ansi-terminal ==0.11.5,
+        containers ==0.6.7,
+        megaparsec ==9.3.1
+
+executable gridlock
+    import:         defaults
+    hs-source-dirs: app
+    main-is:        Main.hs
+    build-depends:
+        gridlock,
+        megaparsec ==9.3.1,
+        mtl ==2.2.2
+    ghc-options:    -threaded -rtsopts -with-rtsopts=-N
+
+test-suite gridlock-test
+    import:             defaults
+    type:               exitcode-stdio-1.0
+    hs-source-dirs:     test
+    main-is:            Spec.hs
+    build-tool-depends: gridlock:gridlock
+    build-depends:
+        gridlock,
+        containers ==0.6.7,
+        megaparsec ==9.3.1,
+        process ==1.6.18.0,
+        tasty ==1.4.3,
+        tasty-hunit ==0.10.1

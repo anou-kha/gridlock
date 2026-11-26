@@ -1,0 +1,8 @@
+cradle:
+  stack:
+    - path: "./src"
+      component: "gridlock:lib"
+    - path: "./app"
+      component: "gridlock:exe:gridlock"
+    - path: "./test"
+      component: "gridlock:test:gridlock-test"
