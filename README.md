@@ -1,6 +1,12 @@
 # Gridlock
 
-Gridlock is a Haskell terminal viewer for two-player strategy game transcripts. It reads a `.gridlock` file, checks the moves and declared winner, and lets you step through the board one turn at a time. Each token has a letter as well as a background colour, so the board is readable in plain text.
+Gridlock is a Haskell command-line tool for replaying recorded games of Gridlock, a two-player colouring game. Open a `.gridlock` file to step forwards and backwards from the empty board to the final position. If the parser detects an error, the viewer shows where it occurred in the transcript.
+
+## Game rules
+
+Two players take turns on an initially empty rectangular grid. On each turn, the player fills one empty cell with a colour from the shared palette. Cells that share an edge must have different colours. Cells that touch only at a corner may match.
+
+A player loses when they have no legal move, and the other player wins. A board can still have empty cells at that point.
 
 ## Build and run
 
@@ -23,7 +29,7 @@ cabal run gridlock -- examples/duel.gridlock
 
 ## Example game
 
-Iris and Sol take opposite ends of a three-cell board. Cyan is the only available colour. After Sol's turn, both neighbours of the empty middle cell are cyan, so Iris has no move. [Example file](examples/duel.gridlock)
+The header gives the players in turn order, the board size as width by height, and the available colours. A move uses `(x,y)` for the column and row, counting from `(0,0)` at the top left. Either dimension may be zero. The palette contains at least one of red, green, yellow, blue, magenta or cyan. [Example file](examples/duel.gridlock)
 
 ```text
 GRIDLOCK
@@ -37,7 +43,7 @@ Iris cannot move.
 Sol wins!
 ```
 
-The replay opens at move zero. Enter `1` twice to see the final board. In a terminal, the two `C` cells have cyan backgrounds.
+Enter `1` twice to see Sol's winning position. The blank between the two `C` cells is the only space left. Iris cannot fill it with cyan because it shares an edge with cyan, and the palette has no other colour.
 
 ```text
 Move 2/2
@@ -52,9 +58,14 @@ Navigation controls:
 
 ## Design
 
-**Parsing.** Megaparsec reads the header, then passes a `GameState` from one move parser to the next. Each move checks the turn, palette, coordinate bounds and cell occupancy. A recorded move can place a colour beside the same colour while play is open. To decide when play ends, the parser looks for any empty cell with a palette colour absent from its four orthogonal neighbours. Once the board is blocked, it checks both names in the result and finishes at the winner's exclamation mark.
+**Parsing.** The Megaparsec parser passes a `GameState` from one recorded turn to the next. It checks whose turn it is, whether the colour is in the palette, and whether the destination is in bounds and empty. To verify the result, it looks for any cell where a legal move remains and checks the names of the losing and winning players.
 
-**Replay.** A `GameRecord` holds the empty board and one immutable snapshot per move. Each board is a `Map (Int, Int) Cell`, indexed by column and row from the top left. The viewer uses `StateT Int IO` to track the displayed snapshot while reading commands and drawing the board. Stepping backwards retrieves an earlier snapshot directly. At either end of the history, stepping farther displays the same board again.
+**Replay.** A `GameRecord` holds the empty board and one immutable `Map (Int, Int) Cell` snapshot per move. The viewer uses `StateT Int IO` to keep the current snapshot index while reading commands and drawing the board. Moving backwards retrieves the previous snapshot directly. Filled cells display their colour's initial on a matching terminal background.
+
+## Known parser limitations
+
+- The endgame check considers neighbouring colours. The move parser can still accept an illegal placement. For example, changing Sol's move above to `(1,0)` puts cyan beside Iris's cyan. The current parser accepts that transcript.
+- A transcript should finish with the winner line. The parser stops at `wins!` and ignores any text that follows.
 
 ## Project structure
 
@@ -63,6 +74,6 @@ Navigation controls:
 | `app/Main.hs` | Command-line entry point and replay controls |
 | `src/Gridlock/Parser.hs` | Transcript grammar, move checks and endgame detection |
 | `src/Gridlock/Types.hs` | Board, parser state and replay record |
-| `src/Gridlock/DrawGrid.hs`, `ColourSquares.hs` | Board layout and ANSI colour rendering |
-| `examples/duel.gridlock` | Playable sample transcript |
+| `src/Gridlock/DrawGrid.hs`, `src/Gridlock/ColourSquares.hs` | Board layout and ANSI colour rendering |
+| `examples/duel.gridlock` | Two-move replay shown above |
 | `test/Spec.hs` | Tasty tests for parsing, replay and rendering |
