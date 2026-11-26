@@ -1,6 +1,6 @@
-# Gridlock
+# Replay viewer for Gridlock
 
-Gridlock is a Haskell command-line tool for replaying recorded games of Gridlock, a two-player colouring game. Open a `.gridlock` file to step forwards and backwards from the empty board to the final position. If the parser detects an error, the viewer shows where it occurred in the transcript.
+Gridlock is a two-player colouring game. This Haskell terminal viewer opens a `.gridlock` transcript and lets you step through the moves in either direction. If the parser finds an error, it reports the line and column in the file.
 
 ## Game rules
 
